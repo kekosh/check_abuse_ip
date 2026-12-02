@@ -1,0 +1,113 @@
+<% content_for :title, "ホワイトリスト管理 | check_abuse_ip" %>
+
+<div class="space-y-8">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">ホワイトリスト管理</h1>
+    <p class="mt-1 text-sm text-slate-600">
+      登録したIPアドレス・CIDR範囲はローカルDBに永続保存され、次回以降のIPチェック時に自動でAPI照会対象から除外されます。
+    </p>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+      <h2 class="text-base font-semibold text-slate-800">IP / CIDR を個別追加</h2>
+      <p class="mt-1 text-xs text-slate-500">単一IP（例: <code class="font-mono">203.0.113.15</code>）または CIDR（例: <code class="font-mono">198.51.100.0/24</code>）を指定できます。</p>
+
+      <% if @whitelist_entry.errors.any? %>
+        <div class="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+          <ul class="list-disc pl-4 space-y-1">
+            <% @whitelist_entry.errors.full_messages.each do |message| %>
+              <li><%= message %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <%= form_with model: @whitelist_entry, url: whitelist_entries_path, class: "mt-4 space-y-4" do |f| %>
+        <div>
+          <%= f.label :ip_or_cidr, "IPアドレス / CIDR", class: "block text-xs font-semibold text-slate-700" %>
+          <%= f.text_field :ip_or_cidr,
+              placeholder: "198.51.100.0/24",
+              required: true,
+              class: "mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" %>
+        </div>
+
+        <div>
+          <%= f.label :memo, "メモ（任意）", class: "block text-xs font-semibold text-slate-700" %>
+          <%= f.text_field :memo,
+              placeholder: "自社オフィス固定IP / VPN 等",
+              class: "mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" %>
+        </div>
+
+        <div class="pt-1">
+          <%= f.submit "ホワイトリストに追加",
+              class: "inline-flex items-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 cursor-pointer" %>
+        </div>
+      <% end %>
+    </div>
+
+    <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs flex flex-col justify-between">
+      <div>
+        <h2 class="text-base font-semibold text-slate-800">CSVから一括インポート</h2>
+        <p class="mt-1 text-xs text-slate-500">
+          既存の <code class="font-mono bg-slate-100 px-1 py-0.5 rounded">whitelist.csv</code>（<code class="font-mono">ip_or_cidr</code> カラム必須、任意で <code class="font-mono">memo</code> カラム対応）からまとめて取り込めます。重複・不正行は自動スキップされます。
+        </p>
+      </div>
+
+      <%= form_with url: import_whitelist_entries_path, method: :post, multipart: true, class: "mt-4 space-y-4" do |f| %>
+        <div class="rounded-lg border-2 border-dashed border-slate-300 bg-slate-50/70 p-5">
+          <%= file_field_tag :csv_file,
+              accept: ".csv,text/csv",
+              required: true,
+              class: "block w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-slate-800 file:text-white hover:file:bg-slate-700 cursor-pointer" %>
+        </div>
+
+        <div>
+          <%= f.submit "CSVをインポート",
+              class: "inline-flex items-center rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-slate-700 cursor-pointer" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <section class="space-y-3">
+    <div class="flex items-center justify-between">
+      <h2 class="text-base font-semibold text-slate-800">登録済みホワイトリスト（<%= @whitelist_entries.size %> 件）</h2>
+    </div>
+
+    <% if @whitelist_entries.any? %>
+      <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <tr>
+              <th class="px-4 py-3 text-left">IPアドレス / CIDR</th>
+              <th class="px-4 py-3 text-left">メモ</th>
+              <th class="px-4 py-3 text-left">登録日時</th>
+              <th class="px-4 py-3 text-right">操作</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 bg-white">
+            <% @whitelist_entries.each do |entry| %>
+              <tr class="hover:bg-slate-50/70">
+                <td class="px-4 py-3 font-mono font-medium text-slate-900"><%= entry.ip_or_cidr %></td>
+                <td class="px-4 py-3 text-slate-600"><%= entry.memo.presence || "-" %></td>
+                <td class="px-4 py-3 font-mono text-xs text-slate-500"><%= format_timestamp(entry.created_at) %></td>
+                <td class="px-4 py-3 text-right">
+                  <%= button_to "削除",
+                      whitelist_entry_path(entry),
+                      method: :delete,
+                      form: { class: "inline", data: { turbo_confirm: "'#{entry.ip_or_cidr}' をホワイトリストから削除しますか？" } },
+                      class: "text-sm font-medium text-red-600 hover:text-red-800 cursor-pointer" %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div class="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 shadow-xs">
+        ホワイトリストはまだ登録されていません。上のフォームから追加またはCSVインポートを行ってください。
+      </div>
+    <% end %>
+  </section>
+</div>

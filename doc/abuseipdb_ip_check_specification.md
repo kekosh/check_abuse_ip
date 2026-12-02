@@ -414,3 +414,36 @@ if __FILE__ == $0
   AbuseChecker.run
 end
 ```
+
+---
+
+## 8. ローカル完結型 Web アプリケーション仕様（Rails 8.1 + SQLite3）
+
+CLI 版の課題を解消するため、既存の判定基準・API パラメータ（`maxAgeInDays=90`, `verbose=false`, `sleep 0.2`）・危険度順ソート・CSV フォーマット・`config.yml` 管理を踏襲したローカル専用 Web アプリケーションを同一リポジトリに実装しています。
+
+### 8.1 技術構成
+* **フレームワーク / 言語**: Ruby 4.0 (`4.0.9`) / Ruby on Rails 8.1 (`8.1.4.1`)
+* **データベース**: SQLite3（外部DBサーバー不要。`storage/development.sqlite3` に業務データ、`storage/development_queue.sqlite3` に Solid Queue ジョブデータを分離保存）
+* **非同期実行・リアルタイム進捗**: Solid Queue（Puma 内蔵 `async` モード） + Action Cable (`async`) + Hotwire (Turbo Streams)
+* **フロントエンド**: ERB + Tailwind CSS v4（`tailwindcss-rails`、Node.js 不要）
+* **待受ネットワーク**: `127.0.0.1` のみに限定バインド（外部ネットワークからアクセス不可）
+
+### 8.2 データモデル
+* `whitelist_entries`: ホワイトリストの永続保存（`ip_or_cidr` unique + `IPAddr` 検証, `memo` 任意）
+* `check_runs`: 実行履歴（`status`: `pending`/`running`/`completed`/`rate_limited`/`failed`, `source_filename`, 総行数・ユニーク件数・各種除外件数・進捗件数, 開始/完了日時）
+* `check_results`: 各IPの判定結果（`check_run_id`, `ip_address`, `abuse_score`, `status`）
+
+### 8.3 HTTP 429（レートリミット到達）時の Web 版仕様
+* HTTP 429 を検知した時点で API 照会を中断し、当該 IP および後続の未照会 IP すべてを `status: "API Error (Rate Limit)"`, `abuse_score: nil` として記録したうえで、`check_runs.status` を `rate_limited` に遷移させます（入力 IP が履歴から欠落するのを防止）。
+
+### 8.4 画面・エンドポイント構成
+* `GET /` (`check_runs#new`): CSV アップロード / 改行区切りテキスト直接入力によるチェック開始画面
+* `POST /check_runs` (`check_runs#create`): 入力パース・事前仕分け保存・`IpCheckJob` の非同期実行
+* `GET /check_runs` (`check_runs#index`): 実行履歴一覧
+* `GET /check_runs/:id` (`check_runs#show`): リアルタイム進捗表示・ステータス別サマリ（クリックで絞込）・危険度順一覧
+* `GET /check_runs/:id/export` (`check_runs#export`): 既存フォーマット互換（`ip_address,abuse_score,status`）の CSV ダウンロード
+* `DELETE /check_runs/:id` (`check_runs#destroy`): 実行履歴削除
+* `GET /whitelist_entries` / `POST /whitelist_entries` / `DELETE /whitelist_entries/:id` / `POST /whitelist_entries/import`: ホワイトリスト個別管理および `whitelist.csv` 一括インポート
+
+### 8.5 利用時起動（macOS）
+* `start_app.command` をダブルクリック（またはターミナルから `./start_app.command`）することで、`127.0.0.1` の空きポートで単一プロセス起動（`SOLID_QUEUE_IN_PUMA=true`）し、起動完了後に自動でデフォルトブラウザを開きます。

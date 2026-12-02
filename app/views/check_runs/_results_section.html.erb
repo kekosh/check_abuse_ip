@@ -1,0 +1,80 @@
+<div id="<%= dom_id(check_run, :results) %>" class="space-y-6">
+  <section>
+    <h2 class="text-sm font-semibold text-slate-700 mb-3">
+      判定結果サマリ（対象IP数: <%= summary.values.sum %> 件）
+    </h2>
+    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+      <% summary.each do |status_name, count| %>
+        <% active = selected_status == status_name %>
+        <%= link_to check_run_path(check_run, status: active ? nil : status_name),
+            class: "block rounded-lg border bg-white p-3 shadow-xs transition-all hover:shadow-sm #{summary_card_accent(status_name)} #{active ? 'ring-2 ring-indigo-500 border-indigo-300' : 'border-slate-200'}" do %>
+          <div class="text-xs font-medium text-slate-500 truncate" title="<%= status_name %>"><%= status_name %></div>
+          <div class="mt-1 text-xl font-bold font-mono text-slate-900"><%= count %> <span class="text-xs font-normal text-slate-400">件</span></div>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <h2 class="text-base font-semibold text-slate-800">判定結果一覧（危険度順）</h2>
+        <% if selected_status.present? %>
+          <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium <%= status_badge_class(selected_status) %>">
+            絞込: <%= selected_status %>
+          </span>
+          <%= link_to "解除", check_run_path(check_run), class: "text-xs text-indigo-600 hover:underline" %>
+        <% end %>
+      </div>
+      <span class="text-xs text-slate-500">表示件数: <strong class="font-mono"><%= results.size %></strong> 件</span>
+    </div>
+
+    <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+      <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <tr>
+            <th class="px-4 py-3 text-left">IPアドレス <span class="font-mono normal-case text-slate-400">(ip_address)</span></th>
+            <th class="px-4 py-3 text-left w-56">悪意スコア <span class="font-mono normal-case text-slate-400">(abuse_score)</span></th>
+            <th class="px-4 py-3 text-left">判定ステータス <span class="font-mono normal-case text-slate-400">(status)</span></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 bg-white">
+          <% if results.any? %>
+            <% results.each do |result| %>
+              <tr class="hover:bg-slate-50/70">
+                <td class="px-4 py-3 font-mono text-slate-900"><%= result.ip_address %></td>
+                <td class="px-4 py-3">
+                  <% if result.abuse_score.nil? %>
+                    <span class="text-xs text-slate-400 font-mono">-</span>
+                  <% else %>
+                    <div class="flex items-center gap-3">
+                      <span class="w-10 text-right font-mono font-semibold text-slate-800"><%= result.abuse_score %>%</span>
+                      <div class="h-2 flex-1 overflow-hidden rounded-full bg-slate-200">
+                        <div class="h-full rounded-full <%= score_bar_color(result.abuse_score) %>" style="width: <%= result.abuse_score.clamp(0, 100) %>%"></div>
+                      </div>
+                    </div>
+                  <% end %>
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap">
+                  <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium <%= status_badge_class(result.status) %>">
+                    <%= result.status %>
+                  </span>
+                </td>
+              </tr>
+            <% end %>
+          <% else %>
+            <tr>
+              <td colspan="3" class="px-4 py-8 text-center text-sm text-slate-500">
+                <% if check_run.in_progress? %>
+                  外部APIへ照会中です。完了すると結果が表示されます...
+                <% else %>
+                  該当する判定結果はありません。
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,42 @@
+<% content_for :title, "チェック結果 ##{@check_run.id} | check_abuse_ip" %>
+
+<%= turbo_stream_from @check_run %>
+
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2 text-xs text-slate-500">
+        <%= link_to "実行履歴", check_runs_path, class: "hover:text-indigo-600 underline" %>
+        <span>/</span>
+        <span>実行 #<%= @check_run.id %></span>
+      </div>
+      <h1 class="mt-1 text-2xl font-bold text-slate-900">
+        判定結果
+        <span class="text-base font-normal text-slate-500 ml-2"><%= @check_run.source_filename %></span>
+      </h1>
+      <p class="mt-1 text-xs text-slate-500 font-mono">
+        作成: <%= format_timestamp(@check_run.created_at) %>
+        <% if @check_run.completed_at.present? %>
+          / 完了: <%= format_timestamp(@check_run.completed_at) %>
+        <% end %>
+      </p>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <%= link_to "CSVダウンロード",
+          export_check_run_path(@check_run),
+          class: "inline-flex items-center rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 transition-colors" %>
+      <%= link_to "新規チェック",
+          root_path,
+          class: "inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" %>
+    </div>
+  </div>
+
+  <%= render "check_runs/progress", check_run: @check_run %>
+
+  <%= render "check_runs/results_section",
+      check_run: @check_run,
+      selected_status: @selected_status,
+      summary: @summary,
+      results: @results %>
+</div>
