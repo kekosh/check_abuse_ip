@@ -1,0 +1,2 @@
+web: SOLID_QUEUE_IN_PUMA=true bin/rails server -b 127.0.0.1
+css: bin/rails tailwindcss:watch

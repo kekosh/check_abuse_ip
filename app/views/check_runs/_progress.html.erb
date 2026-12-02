@@ -1,0 +1,44 @@
+<div id="<%= dom_id(check_run, :progress) %>">
+  <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold <%= run_status_badge_class(check_run.status) %>">
+          <%= run_status_label(check_run.status) %>
+        </span>
+        <span class="text-sm text-slate-700">
+          総行数 <strong class="font-mono"><%= check_run.total_rows %></strong> 行 /
+          ユニークIP <strong class="font-mono"><%= check_run.unique_ip_count %></strong> 件
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-4 text-xs text-slate-600">
+        <span>ホワイトリスト除外: <strong class="font-mono text-blue-700"><%= check_run.whitelisted_count %></strong></span>
+        <span>プライベートIP除外: <strong class="font-mono text-slate-700"><%= check_run.private_ip_count %></strong></span>
+        <span>形式エラー: <strong class="font-mono text-zinc-700"><%= check_run.invalid_ip_count %></strong></span>
+        <span>API照会: <strong class="font-mono text-indigo-700"><%= check_run.processed_count %> / <%= check_run.api_target_count %></strong></span>
+      </div>
+    </div>
+
+    <% if check_run.in_progress? %>
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-xs text-slate-600">
+          <span>AbuseIPDB API 照会中... (<%= check_run.processed_count %> / <%= check_run.api_target_count %> 件)</span>
+          <span class="font-mono font-semibold"><%= check_run.progress_percentage %>%</span>
+        </div>
+        <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+          <div class="h-full rounded-full bg-indigo-600 transition-all duration-300" style="width: <%= check_run.progress_percentage %>%"></div>
+        </div>
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <span>完了時に結果一覧が自動更新されます</span>
+          <%= link_to "最新状態を再読込", check_run_path(check_run), class: "text-indigo-600 hover:underline" %>
+        </div>
+      </div>
+    <% end %>
+
+    <% if check_run.error_message.present? %>
+      <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <%= check_run.error_message %>
+      </div>
+    <% end %>
+  </div>
+</div>

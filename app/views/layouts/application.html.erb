@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <title><%= content_for(:title) || "check_abuse_ip | ローカルIP不正スコア判定" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="application-name" content="check_abuse_ip">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <%= yield :head %>
+
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+    <header class="bg-slate-900 text-white shadow-sm">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-6">
+          <%= link_to root_path, class: "flex items-center gap-2 font-bold text-lg tracking-tight text-white" do %>
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-600 text-white text-sm font-mono">IP</span>
+            <span>check_abuse_ip</span>
+          <% end %>
+
+          <nav class="flex items-center gap-1">
+            <%= link_to "新規チェック", root_path, class: nav_link_class(controller_name == "check_runs" && action_name == "new") %>
+            <%= link_to "実行履歴", check_runs_path, class: nav_link_class(controller_name == "check_runs" && action_name != "new") %>
+            <%= link_to "ホワイトリスト", whitelist_entries_path, class: nav_link_class(controller_name == "whitelist_entries") %>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs">
+          <span class="hidden sm:inline text-slate-400">ローカル専用 (127.0.0.1)</span>
+          <% if api_key_configured? %>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-900/60 text-emerald-300 border border-emerald-700/60">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              APIキー設定済
+            </span>
+          <% else %>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-900/60 text-amber-300 border border-amber-700/60">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+              APIキー未設定
+            </span>
+          <% end %>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1">
+      <% unless api_key_configured? %>
+        <div class="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          <p class="font-semibold">AbuseIPDB API キーが未設定です</p>
+          <p class="mt-1">
+            プロジェクト直下の <code class="px-1.5 py-0.5 rounded bg-amber-100 font-mono text-xs">config.yml</code> の
+            <code class="px-1.5 py-0.5 rounded bg-amber-100 font-mono text-xs">api_key</code> に有効なキーを設定してください（外部API照会時に必要です）。
+          </p>
+        </div>
+      <% end %>
+
+      <% if notice.present? %>
+        <div class="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          <%= notice %>
+        </div>
+      <% end %>
+
+      <% if alert.present? %>
+        <div class="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <%= alert %>
+        </div>
+      <% end %>
+
+      <%= yield %>
+    </main>
+
+    <footer class="border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500">
+      AbuseIPDB API v2 (maxAgeInDays: 90) / SQLite3 ローカル保存
+    </footer>
+  </body>
+</html>
